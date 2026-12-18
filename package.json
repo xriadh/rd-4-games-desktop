@@ -1,6 +1,3 @@
-تفضل، هذا ملف `package.json` جاهز وكامل للنسخ المباشر بدون أي نقص:
-
-```json
 {
   "name": "rd-4-games-desktop",
   "version": "1.0.0",
@@ -40,4 +37,3 @@
     "electron@33.4.11": true
   }
 }
-```
