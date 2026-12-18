@@ -21,8 +21,9 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
+        shell: pwsh
         run: |
-          if exist package-lock.json del package-lock.json
+          if (Test-Path package-lock.json) { Remove-Item package-lock.json -Force }
           npm install
 
       - name: Build Windows installer
@@ -35,4 +36,3 @@ jobs:
         with:
           name: RD-4-Games-Windows
           path: dist/*.exe
-
