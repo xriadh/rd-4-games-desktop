@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R'D 4 Games — إدارة الصالة</title>
+  <style>
+    :root {
+      --bg-1: #041322;
+      --bg-2: #0a2436;
+      --card: rgba(11, 37, 58, 0.84);
+      --border: rgba(125, 211, 252, 0.22);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-2: #38bdf8;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --radius: 16px;
+    }
+
+    body.night-mode {
+      --bg-1: #020812;
+      --bg-2: #061322;
+      --card: rgba(6, 19, 33, 0.94);
+      --text: #cbd5e1;
+    }
+
+    body.cashier-mode .manager-only {
+      display: none !important;
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(125, 211, 252, 0.28) transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+      border-radius: 999px;
+      margin: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(125, 211, 252, 0.26);
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+      transition: background 0.2s ease;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.58);
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background: linear-gradient(155deg, var(--bg-1), var(--bg-2));
+      overflow-x: hidden;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    #luxuryBgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+
+    .motion-orb {
+      position: fixed;
+      width: 260px;
+      height: 260px;
+      border-radius: 42px;
+      border: 1px solid rgba(212, 175, 90, 0.36);
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.3), transparent 72%);
+      animation: miniFloat 5.5s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .motion-orb.orb-a {
+      top: 12%;
+      right: 10%;
+    }
+
+    .motion-orb.orb-b {
+      bottom: 10%;
+      left: 8%;
+      width: 310px;
+      height: 310px;
+      border-color: rgba(56, 189, 248, 0.32);
+      animation-duration: 7.2s;
+      animation-direction: alternate-reverse;
+    }
+
+    @keyframes miniFloat {
+      0% { transform: translate(-38px, -26px) rotate(0deg) scale(0.94); }
+      100% { transform: translate(38px, 28px) rotate(28deg) scale(1.14); }
+    }
+
+    body.bg-off #luxuryBgCanvas,
+    body.bg-off .app-bg::before,
+    body.bg-off .app-bg::after,
+    body.bg-off .motion-orb,
+    body.bg-off .mini-orb {
+      display: none !important;
+    }
+
+    body.bg-off .login-bg {
+      background: linear-gradient(155deg, var(--bg-1), var(--bg-2));
+    }
+
+    .login-bg {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(14, 165, 233, 0.16), rgba(4, 13, 23, 0.82) 72%);
+      z-index: 50;
+    }
+
+    .mini-orb {
+      position: absolute;
+      width: 250px;
+      height: 250px;
+      border-radius: 38px;
+      border: 1px solid rgba(212, 175, 90, 0.35);
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.28), transparent 72%);
+      animation: miniFloat 5.5s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .login-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 400px;
+      background: rgba(8, 27, 45, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 24px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-box {
+      width: 116px;
+      height: 116px;
+      border-radius: 22px;
+      background: #ffffff;
+      padding: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transform-origin: center center;
+    }
+
+    .badge-admin {
+      font-size: 0.82rem;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+
+    .login-big-label {
+      width: 100%;
+      text-align: center;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    .app-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.25), transparent 44%),
+        radial-gradient(circle at 85% 80%, rgba(2, 132, 199, 0.22), transparent 48%),
+        linear-gradient(155deg, var(--bg-1), var(--bg-2));
+    }
+
+    .app-bg::before,
+    .app-bg::after {
+      content: "";
+      position: fixed;
+      width: 480px;
+      height: 480px;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.28;
+      pointer-events: none;
+      animation: luxuryDrift 9s ease-in-out infinite alternate;
+    }
+
+    .app-bg::before {
+      background: #0ea5e9;
+      top: -120px;
+      right: -120px;
+    }
+
+    .app-bg::after {
+      background: #d4af5a;
+      bottom: -160px;
+      left: -140px;
+      animation-delay: -4.5s;
+    }
+
+    @keyframes luxuryDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-75px, 60px) scale(1.18); }
+    }
+
+    .salawat-bar {
+      position: relative;
+      z-index: 26;
+      text-align: center;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #bae6fd;
+      background: rgba(2, 15, 28, 0.92);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: rgba(4, 19, 34, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .right-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-logo-frame {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .header-logo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transform-origin: center center;
+    }
+
+    .left-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: var(--text);
+      background: rgba(7, 26, 43, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
+    }
+
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) { border-color: var(--accent-2); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    button.primary {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #041322;
+      font-weight: 800;
+      border-color: transparent;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    button.warning {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+
+    button.small { padding: 4px 8px; font-size: 0.78rem; border-radius: 8px; }
+
+    .icon-only { position: relative; width: 44px; height: 42px; padding: 0; }
+
+    .count-pill {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #041322;
+      font-size: 0.72rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 340px;
+      max-height: 70vh;
+      overflow-y: auto;
+      background: rgba(7, 29, 49, 0.94);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      z-index: 40;
+    }
+
+    .dropdown.open { display: flex; }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .stats-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .tab.active {
+      background: var(--accent);
+      color: #041322;
+      font-weight: 800;
+      border-color: transparent;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card strong.big { font-size: 1.4rem; color: #7dd3fc; }
+    .card strong.ok-text { font-size: 1.4rem; color: #86efac; }
+    .card strong.danger-text { font-size: 1.4rem; color: #fca5a5; }
+
+    .timers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .timer-card.alert {
+      border-color: var(--danger);
+      animation: alarmPulse 0.9s infinite alternate;
+    }
+
+    @keyframes alarmPulse {
+      from { background: rgba(127, 29, 29, 0.25); }
+      to { background: rgba(185, 28, 28, 0.55); }
+    }
+
+    .clock { font-size: 2rem; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(6, 23, 38, 0.72);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-size: 0.92rem;
+    }
+
+    th { background: rgba(14, 165, 233, 0.14); }
+
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .err { color: #fca5a5; font-size: 0.88rem; min-height: 20px; text-align: center; }
+
+    .crop-stage {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .crop-stage:active { cursor: grabbing; }
+    .crop-stage img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      transform-origin: center center;
+    }
+    .crop-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 164px;
+      height: 164px;
+      transform: translate(-50%, -50%);
+      border-radius: 28px;
+      border: 2px dashed rgba(2, 132, 199, 0.9);
+      box-shadow: 0 0 0 999px rgba(2, 10, 20, 0.35);
+      pointer-events: none;
+    }
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .sliders-grid label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); }
+
+    #toast {
+      position: fixed;
+      top: 74px;
+      right: 18px;
+      z-index: 90;
+      min-width: 260px;
+      max-width: 380px;
+      background: #082944;
+      border: 1px solid var(--accent-2);
+      border-right: 5px solid var(--accent-2);
+      color: #f8fafc;
+      font-weight: 700;
+      padding: 14px 18px;
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      display: none;
+    }
+
+    #toast.show { display: block; }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 10, 20, 0.72);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 450px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #071c30;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .list-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(4, 17, 30, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+
+    .list-item.read { opacity: 0.62; border-color: rgba(34, 197, 94, 0.35); }
+    .hidden { display: none !important; }
+
+    @media print {
+      .topbar, .tabs, #toast, .modal-bg, .no-print, .salawat-bar, #luxuryBgCanvas, .motion-orb, .mini-orb { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card, table { background: #fff; color: #000; border-color: #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="luxuryBgCanvas"></canvas>
+  <div class="motion-orb orb-a"></div>
+  <div class="motion-orb orb-b"></div>
+
+  <div class="salawat-bar">اللهم صلِّ وسلِّم وبارك على سيدنا محمد وعلى آله وصحبه أجمعين</div>
+
+  <!-- شاشة الدخول -->
+  <section id="loginScreen" class="login-bg">
+    <div class="mini-orb"></div>
+    <form id="loginForm" class="login-card" autocomplete="off">
+      <div class="logo-box">
+        <img class="brand-logo-img" src="Gemini_Generated_Image_bfa94d83fc598e2e.png" alt="R'D 4 Games" onerror="this.style.opacity='0.25'" />
+      </div>
+      <h1 id="loginHallTitle" style="margin:2px 0 0; font-size:1.35rem;">R'D 4 Games</h1>
+      <span class="badge-admin">حساب المدير</span>
+
+      <div class="login-big-label">اسم الحساب وكلمة المرور</div>
+      <input id="loginAccount" type="text" placeholder="اسم الحساب" style="width:100%;" required />
+      <input id="loginPass" type="password" placeholder="كلمة المرور" style="width:100%;" required />
+
+      <div id="loginErr" class="err"></div>
+      <button type="submit" class="primary" style="width:100%;">دخول إلى الصالة</button>
+    </form>
+  </section>
+
+  <!-- داخل الصالة -->
+  <div id="appScreen" class="hidden">
+    <div class="app-bg"></div>
+
+    <header class="topbar">
+      <div class="right-brand">
+        <div class="header-logo-frame">
+          <img class="brand-logo-img" src="Gemini_Generated_Image_bfa94d83fc598e2e.png" alt="Logo" onerror="this.style.opacity='0.25'" />
+        </div>
+        <div>
+          <strong id="hallNameText" style="font-size:1.1rem; display:block;">R'D 4 Games</strong>
+          <span class="muted">حساب المدير</span>
+        </div>
+      </div>
+
+      <div class="left-actions">
+        <button id="btnNotif" type="button" class="icon-only" title="الإشعارات">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span id="notifCount" class="count-pill">0</span>
+        </button>
+
+        <button id="btnTrash" type="button" class="icon-only" title="السلة">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          <span id="trashCount" class="count-pill">0</span>
+        </button>
+
+        <button id="btnSettings" type="button" class="icon-only" title="الإعدادات">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <button id="btnAccount" type="button" class="icon-only" title="الحساب">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
+
+        <div id="notifMenu" class="dropdown">
+          <div class="row">
+            <strong>الإشعارات</strong>
+            <div class="row">
+              <button id="readAllNotifs" class="small" type="button">قراءة الكل</button>
+              <button id="clearNotifs" class="danger small" type="button">مسح الكل</button>
+            </div>
+          </div>
+          <div id="notifList"></div>
+        </div>
+
+        <div id="trashMenu" class="dropdown">
+          <div class="row"><strong>سلة المهملات</strong><span class="muted">30 يوم</span></div>
+          <div id="trashList"></div>
+        </div>
+
+        <div id="settingsMenu" class="dropdown">
+          <strong>الإعدادات</strong>
+          <button id="toggleBgAnim" type="button">الخلفية المتحركة: تشغيل</button>
+          <button id="toggleNight" type="button">وضع الليل</button>
+          <button id="toggleCashier" type="button">وضع الكاشير</button>
+          <button id="exportCsv" type="button" class="manager-only">تصدير CSV</button>
+          <button id="printPdf" type="button" class="manager-only">طباعة PDF</button>
+          <label class="muted">صوت الإشعارات (10 أصوات - ثانيتان)</label>
+          <select id="notifSoundSelect"></select>
+          <label class="muted">صوت المنبه (10 أصوات - 7 ثوانٍ)</label>
+          <select id="alarmSoundSelect"></select>
+        </div>
+
+        <div id="accountMenu" class="dropdown">
+          <strong>الحساب</strong>
+          <button id="openChangeLogo" type="button">تغيير الصورة</button>
+          <button id="openChangePass" type="button">تغيير الباسورد</button>
+          <button id="logoutBtn" type="button" class="danger">الخروج من الحساب</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="topGeneralStats" class="stats-2">
+        <div class="card"><span class="muted">الأجهزة النشطة</span><strong id="statActive" class="big">0</strong></div>
+        <div class="card"><span class="muted">إجمالي الديون</span><strong id="statDebts" class="big">0 دج</strong></div>
+      </section>
+
+      <nav class="tabs no-print">
+        <button class="tab active" data-tab="devices" type="button">الأجهزة والمؤقتات</button>
+        <button class="tab" data-tab="debts" type="button">الديون والولاء</button>
+        <button class="tab" data-tab="billsGames" type="button">الفواتير والألعاب المطلوبة</button>
+        <button class="tab manager-only" data-tab="summary" type="button">ملخص العمل والمبيعات اليومية</button>
+        <button class="tab manager-only" data-tab="budget" type="button">ميزانية التجهيز</button>
+      </nav>
+
+      <!-- 1. الأجهزة والمؤقتات -->
+      <section id="tab-devices" class="card">
+        <div class="row no-print">
+          <div class="row">
+            <input id="newDeviceName" placeholder="اسم الجهاز / المؤقت (مثال: PS5 - 01)" />
+            <input id="newDeviceRate" type="number" min="1" value="200" style="width:110px;" placeholder="سعر الساعة" />
+            <input id="newDeviceMins" type="number" min="1" value="60" style="width:110px;" placeholder="دقائق" />
+            <button id="addDeviceBtn" type="button" class="primary">إضافة جهاز ومؤقت</button>
+          </div>
+          <button id="stopAlarmBtn" type="button" class="danger">إيقاف المنبه</button>
+        </div>
+        <div id="timersGrid" class="timers-grid"></div>
+      </section>
+
+      <!-- 2. الديون والولاء -->
+      <section id="tab-debts" class="card hidden">
+        <div class="row no-print">
+          <div class="row">
+            <input id="debtName" placeholder="اسم الزبون" />
+            <input id="debtAmount" type="number" min="1" placeholder="المبلغ (دج)" style="width:140px;" />
+            <button id="addDebtBtn" type="button" class="primary">تسجيل الدين</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>الزبون</th><th>الدين</th><th>نقاط الولاء</th><th>إجراءات</th></tr></thead>
+          <tbody id="debtsBody"></tbody>
+        </table>
+      </section>
+
+      <!-- 3. الفواتير والألعاب المطلوبة -->
+      <section id="tab-billsGames" class="card hidden">
+        <div class="timers-grid">
+          <div class="card">
+            <h3 style="margin:0;">حاسبة تقسيم الفاتورة</h3>
+            <input id="billTotal" type="number" min="0" placeholder="إجمالي الفاتورة (دج)" />
+            <input id="billPeople" type="number" min="1" value="2" placeholder="عدد الأفراد" />
+            <button id="calcSplitBtn" type="button" class="primary">النتيجة</button>
+            <strong id="splitShare" class="big">0 دج</strong>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0;">الألعاب المطلوبة</h3>
+            <div class="row no-print">
+              <input id="gameReqInput" placeholder="اسم اللعبة المطلوبة" style="flex:1;" />
+              <button id="addGameReqBtn" type="button" class="primary">إضافة</button>
+            </div>
+            <div id="gameReqList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. ملخص العمل والمبيعات اليومية -->
+      <section id="tab-summary" class="card hidden">
+        <div class="row no-print">
+          <h3 style="margin:0;">ملخص العمل والمبيعات اليومية</h3>
+          <div class="row">
+            <button id="saveDayBtn" type="button" class="primary">حفظ اليوم</button>
+            <button id="resetDayBtn" type="button" class="warning">تصفير اليوم</button>
+            <button id="lockSummaryBtn" type="button" class="danger">قفل القائمة</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="card"><span class="muted">الأجهزة النشطة</span><strong id="sumActiveDevices" class="big">0</strong></div>
+          <div class="card"><span class="muted">المبيعات المسجلة</span><strong id="sumSales" class="big">0 دج</strong></div>
+          <div class="card"><span class="muted">مدخول الألعاب اليومي</span><strong id="sumGamesDaily" class="big">0 دج</strong></div>
+          <div class="card"><span class="muted">مدخول المأكولات اليومي</span><strong id="sumFoodDaily" class="big">0 دج</strong></div>
+          <div class="card"><span class="muted">الأعطال والتصليحات اليومية</span><strong id="sumRepairsDaily" class="danger-text">0 دج</strong></div>
+          <div class="card"><span class="muted">نهاية اليوم (الصافي)</span><strong id="sumEndDay" class="ok-text">0 دج</strong></div>
+          <div class="card"><span class="muted">المصاريف اليومية</span><strong id="sumExpensesDaily" class="danger-text">0 دج</strong></div>
+          <div class="card"><span class="muted">العجز الشهري</span><strong id="sumMonthlyDeficit" class="danger-text">0 دج</strong></div>
+        </div>
+
+        <div class="card">
+          <h4 style="margin:0;">الشركاء وتقسيم الأرباح</h4>
+          <div class="row no-print">
+            <input id="partnersCountInput" type="number" min="1" value="1" placeholder="عدد الشركاء" style="width:160px;" />
+            <button id="calcPartnersBtn" type="button" class="primary">حساب حصة كل شريك</button>
+          </div>
+          <div id="partnerShareResult" class="muted">حصة كل شريك من نهاية اليوم: <strong class="ok-text" style="font-size:1.15rem;">0 دج</strong></div>
+        </div>
+
+        <div class="card">
+          <h4 style="margin:0;">المصاريف اليومية</h4>
+          <div class="row no-print">
+            <input id="expenseTitle" placeholder="بيان المصروف" />
+            <input id="expenseAmount" type="number" min="0" placeholder="المبلغ (دج)" style="width:150px;" />
+            <button id="addExpenseBtn" type="button" class="primary">إضافة مصروف</button>
+          </div>
+          <div id="expensesList"></div>
+        </div>
+
+        <div class="timers-grid">
+          <div class="card">
+            <h4 style="margin:0;">الألعاب (سعر اللعبة وعدد اللاعبين)</h4>
+            <div class="row no-print">
+              <input id="paidGameName" placeholder="اسم اللعبة" />
+              <input id="paidGamePrice" type="number" min="0" placeholder="السعر" style="width:100px;" />
+              <input id="paidGamePlayers" type="number" min="1" value="1" placeholder="اللاعبون" style="width:95px;" />
+              <button id="addPaidGameBtn" type="button" class="primary">إضافة</button>
+            </div>
+            <div id="paidGamesList"></div>
+          </div>
+
+          <div class="card">
+            <h4 style="margin:0;">المأكولات والمشروبات (شراء / بيع)</h4>
+            <div class="row no-print">
+              <input id="foodName" placeholder="اسم المشروب أو المأكول" />
+              <input id="foodBuy" type="number" min="0" placeholder="الشراء" style="width:95px;" />
+              <input id="foodSell" type="number" min="0" placeholder="البيع" style="width:95px;" />
+              <button id="addFoodBtn" type="button" class="primary">إضافة</button>
+            </div>
+            <div id="foodList"></div>
+          </div>
+
+          <div class="card">
+            <h4 style="margin:0;">الأعطال والتصليحات اليومية</h4>
+            <div class="row no-print">
+              <input id="repairName" placeholder="نوع العطل أو التصليح" />
+              <input id="repairCost" type="number" min="0" placeholder="التكلفة" style="width:110px;" />
+              <button id="addRepairBtn" type="button" class="primary">إضافة</button>
+            </div>
+            <div id="repairsList"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 style="margin:0;">مقارنة أسبوعية</h4>
+          <div class="stats-grid">
+            <div class="card"><span class="muted">صافي هذا الأسبوع</span><strong id="weekCurrentNet" class="big">0 دج</strong></div>
+            <div class="card"><span class="muted">صافي الأسبوع الماضي</span><strong id="weekPrevNet" class="big">0 دج</strong></div>
+            <div class="card"><span class="muted">الفرق بين الأسبوعين</span><strong id="weekDiffNet" class="ok-text">0 دج</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4 style="margin:0;">سجل الأيام المحفوظة</h4>
+          <table>
+            <thead><tr><th>التاريخ</th><th>الألعاب</th><th>المأكولات</th><th>الأعطال</th><th>المصاريف</th><th>نهاية اليوم</th><th>إجراء</th></tr></thead>
+            <tbody id="savedDaysBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. ميزانية التجهيز -->
+      <section id="tab-budget" class="card hidden">
+        <div class="row no-print">
+          <h3 style="margin:0;">ميزانية التجهيز</h3>
+          <button id="lockBudgetBtn" type="button" class="danger">قفل القائمة</button>
+        </div>
+
+        <div class="row no-print">
+          <label class="muted">عدد المشترين (الشركاء):</label>
+          <input id="budgetBuyersInput" type="number" min="1" value="1" style="width:130px;" />
+        </div>
+
+        <div class="stats-grid">
+          <div class="card"><span class="muted">إجمالي التكلفة المطلوبة</span><strong id="budgetTotalCost" class="big">0 دج</strong></div>
+          <div class="card"><span class="muted">عدد المشترين (الشركاء)</span><strong id="budgetBuyersCount" class="big">1</strong></div>
+          <div class="card"><span class="muted">حصة كل واحد منكم</span><strong id="budgetShareEach" class="ok-text">0 دج</strong></div>
+        </div>
+
+        <div class="row no-print">
+          <input id="budgetItemName" placeholder="اسم الجهاز أو الغرض" />
+          <input id="budgetItemQty" type="number" min="1" value="1" placeholder="الكمية" style="width:110px;" />
+          <input id="budgetItemPrice" type="number" min="0" placeholder="سعر الوحدة (دج)" style="width:150px;" />
+          <button id="addBudgetItemBtn" type="button" class="primary">إضافة للميزانية</button>
+        </div>
+
+        <table>
+          <thead><tr><th>الجهاز / الغرض</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>إجراء</th></tr></thead>
+          <tbody id="budgetItemsBody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast"></div>
+  <div id="modalBg" class="modal-bg"><div id="modalBox" class="modal"></div></div>
+  <input id="hiddenLogoPicker" type="file" accept="image/*" class="hidden" />
+
+  <script>
+    const ALLOWED_ACCOUNT = 'xriadho';
+    const PROTECTED_CODE = '0707';
+    const STORAGE_KEY = 'rd_gaming_long_v13';
+    const IDB_DB = 'rd_gaming_long_db';
+    const IDB_STORE = 'assets';
+    const TRASH_MS = 30 * 24 * 60 * 60 * 1000;
+    const IDLE_LOCK_MS = 3 * 60 * 1000;
+    const MAX_CODE_TRIES = 5;
+    const LOCKOUT_MS = 2 * 60 * 1000;
+
+    const NOTIF_SOUNDS = ['نبضة ناعمة', 'رنين زجاجي', 'صفير هادئ', 'نقرة رقمية', 'موجة مائية', 'تنبيه خفيف', 'نغمة معدنية', 'فقاعة', 'صدى قصير', 'إشارة تقنية'];
+    const ALARM_SOUNDS = ['منبه كلاسيكي', 'صفارة صالة', 'نبض مزدوج', 'رنين حاد', 'موجة إنذار', 'إيقاع سريع', 'جرس طوارئ', 'نغمة تصاعدية', 'نبض رادار', 'تنبيه قوي'];
+
+    const defaultState = {
+      loggedIn: false,
+      hallName: "R'D 4 Games",
+      logoSrc: 'Gemini_Generated_Image_bfa94d83fc598e2e.png',
+      logoStyle: { scale: 1, x: 0, y: 0, brightness: 116, contrast: 112, saturate: 112, flipX: false },
+      password: 'a1a2a3',
+      bgAnim: true,
+      night: false,
+      cashier: false,
+      notifSound: 0,
+      alarmSound: 0,
+      partnersCount: 1,
+      budgetBuyers: 1,
+      codeFailedTries: 0,
+      codeLockedUntil: 0,
+      devices: [
+        { id: 'd1', name: 'PS5 - 01', rate: 200, remaining: 3600, running: false, alert: false },
+        { id: 'd2', name: 'PS5 - 02', rate: 200, remaining: 1800, running: false, alert: false }
+      ],
+      sessionSales: [],
+      debts: [],
+      gameRequests: [],
+      expenses: [],
+      paidGames: [],
+      foods: [],
+      repairs: [],
+      savedDays: [],
+      budgetItems: [],
+      notifications: [],
+      trash: []
+    };
+
+    let state = loadState();
+    let unlockedTabs = { summary: false, budget: false };
+    let currentTab = 'devices';
+    let idleTimer = null;
+    let audioCtx = null;
+    let alarmTimer = null;
+    let alarmStopTimeout = null;
+
+    function openLogoDb() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('no idb'));
+        const req = indexedDB.open(IDB_DB, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveLogoToDb(dataUrl) {
+      try {
+        const db = await openLogoDb();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(dataUrl, 'logoSrc');
+      } catch {}
+    }
+
+    async function loadLogoFromDb() {
+      try {
+        const db = await openLogoDb();
+        return await new Promise(resolve => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('logoSrc');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    function compressDataUrl(dataUrl, maxSide = 700) {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => {
+          const ratio = Math.min(1, maxSide / Math.max(im.width || 1, im.height || 1));
+          const w = Math.max(1, Math.round((im.width || 1) * ratio));
+          const h = Math.max(1, Math.round((im.height || 1) * ratio));
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const g = c.getContext('2d');
+          g.drawImage(im, 0, 0, w, h);
+          resolve(c.toDataURL('image/png'));
+        };
+        im.onerror = () => resolve(dataUrl);
+        im.src = dataUrl;
+      });
+    }
+
+    const canvas = document.getElementById('luxuryBgCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let tick = 0;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (!particles.length) {
+        particles = Array.from({ length: 72 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 1.2 + Math.random() * 2.8,
+          vx: (Math.random() - 0.5) * 1.35,
+          vy: (Math.random() - 0.5) * 1.35,
+          gold: Math.random() > 0.58
+        }));
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawLuxuryBg() {
+      if (state.bgAnim) {
+        tick += 0.025;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.beginPath();
+        for (let x = 0; x <= canvas.width; x += 24) {
+          const y = canvas.height * 0.5 + Math.sin(x * 0.006 + tick) * 55 + Math.cos(x * 0.012 - tick * 1.3) * 24;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+          if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.gold ? 'rgba(212, 175, 90, 0.62)' : 'rgba(56, 189, 248, 0.52)';
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const dist = Math.hypot(p.x - q.x, p.y - q.y);
+            if (dist < 135) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = `rgba(125, 211, 252, ${(1 - dist / 135) * 0.22})`;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+      requestAnimationFrame(drawLuxuryBg);
+    }
+    drawLuxuryBg();
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('rd_gaming_long_v12') || '{}');
+        const s = {
+          ...defaultState,
+          ...raw,
+          logoStyle: { ...defaultState.logoStyle, ...(raw.logoStyle || {}) }
+        };
+        s.trash = (s.trash || []).filter(t => Date.now() - t.deletedAt < TRASH_MS);
+        return s;
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function save() {
+      state.trash = state.trash.filter(t => Date.now() - t.deletedAt < TRASH_MS);
+      const payload = JSON.stringify(state);
+      try {
+        localStorage.setItem(STORAGE_KEY, payload);
+      } catch {
+        const slim = { ...state, logoSrc: '__IDB__' };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(slim)); } catch {}
+      }
+      if (state.logoSrc && state.logoSrc.startsWith('data:')) {
+        saveLogoToDb(state.logoSrc);
+      }
+      render();
+    }
+
+    function applyLoginLogoStyle(img) {
+      const st = state.logoStyle || defaultState.logoStyle;
+      img.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.scale}) scaleX(${st.flipX ? -1 : 1})`;
+      img.style.filter = `brightness(${st.brightness}%) contrast(${st.contrast}%) saturate(${st.saturate}%)`;
+    }
+
+    function applyHeaderLogoStyle(img) {
+      const st = state.logoStyle || defaultState.logoStyle;
+      img.style.transform = 'none';
+      img.style.filter = `brightness(${st.brightness}%) contrast(${st.contrast}%) saturate(${st.saturate}%)`;
+    }
+
+    function playTone(mode, durationSec) {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const isAlarm = mode === 'alarm';
+        const idx = isAlarm ? state.alarmSound : state.notifSound;
+        osc.type = isAlarm ? (idx % 2 === 0 ? 'sawtooth' : 'square') : (idx % 2 === 0 ? 'sine' : 'triangle');
+        osc.frequency.setValueAtTime((isAlarm ? 700 : 520) + idx * 55, now);
+        if (isAlarm) osc.frequency.linearRampToValueAtTime(980 + idx * 30, now + Math.min(durationSec, 1.2));
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + durationSec);
+      } catch {}
+    }
+
+    function triggerNotif(message) {
+      playTone('notif', 2);
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        toast.classList.remove('show');
+        state.notifications.unshift({ id: crypto.randomUUID(), text: message, time: new Date().toLocaleTimeString('ar-DZ'), read: false });
+        save();
+      }, 5000);
+    }
+
+    function startSevenSecAlarm() {
+      stopAlarm();
+      playTone('alarm', 1.4);
+      alarmTimer = setInterval(() => playTone('alarm', 1.2), 1500);
+      alarmStopTimeout = setTimeout(stopAlarm, 7000);
+    }
+
+    function stopAlarm() {
+      if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
+      if (alarmStopTimeout) { clearTimeout(alarmStopTimeout); alarmStopTimeout = null; }
+      state.devices.forEach(d => d.alert = false);
+      save();
+    }
+
+    function resetIdleLock() {
+      clearTimeout(idleTimer);
+      if (currentTab === 'summary' || currentTab === 'budget') {
+        idleTimer = setTimeout(() => {
+          lockProtectedKey(currentTab, 'تم قفل القائمة تلقائياً بعد 3 دقائق بدون نشاط');
+          activateTab('devices');
+        }, IDLE_LOCK_MS);
+      }
+    }
+
+    function lockProtectedKey(key, reasonMsg) {
+      unlockedTabs[key] = false;
+      clearTimeout(idleTimer);
+      if (reasonMsg) triggerNotif(reasonMsg);
+    }
+
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(evt => {
+      document.addEventListener(evt, resetIdleLock, { passive: true });
+    });
+
+    function fmt(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function esc(v) {
+      return String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function closeMenus() { document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open')); }
+    function openModal(html) { document.getElementById('modalBox').innerHTML = html; document.getElementById('modalBg').classList.add('open'); }
+    function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+    function activateTab(tabKey) {
+      if (tabKey !== 'summary' && tabKey !== 'budget') {
+        unlockedTabs.summary = false;
+        unlockedTabs.budget = false;
+      }
+      currentTab = tabKey;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabKey));
+      ['devices', 'debts', 'billsGames', 'summary', 'budget'].forEach(k => {
+        document.getElementById(`tab-${k}`).classList.toggle('hidden', k !== tabKey);
+      });
+      document.getElementById('topGeneralStats').classList.toggle('hidden', tabKey === 'summary' || tabKey === 'budget');
+      resetIdleLock();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const acc = document.getElementById('loginAccount').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      if (acc === ALLOWED_ACCOUNT && pass === state.password) {
+        state.loggedIn = true;
+        unlockedTabs = { summary: false, budget: false };
+        currentTab = 'devices';
+        document.getElementById('loginErr').textContent = '';
+        save();
+        activateTab('devices');
+      } else {
+        document.getElementById('loginErr').textContent = 'اسم الحساب أو كلمة المرور غير صحيحة.';
+      }
+    });
+
+    const bindMenu = (btnId, menuId) => {
+      document.getElementById(btnId).addEventListener('click', e => {
+        e.stopPropagation();
+        const menu = document.getElementById(menuId);
+        const wasOpen = menu.classList.contains('open');
+        closeMenus();
+        if (!wasOpen) menu.classList.add('open');
+      });
+    };
+    bindMenu('btnNotif', 'notifMenu');
+    bindMenu('btnTrash', 'trashMenu');
+    bindMenu('btnSettings', 'settingsMenu');
+    bindMenu('btnAccount', 'accountMenu');
+    document.addEventListener('click', e => { if (!e.target.closest('.left-actions')) closeMenus(); });
+
+    const notifSel = document.getElementById('notifSoundSelect');
+    const alarmSel = document.getElementById('alarmSoundSelect');
+    NOTIF_SOUNDS.forEach((n, i) => notifSel.add(new Option(`${i + 1}. ${n}`, i)));
+    ALARM_SOUNDS.forEach((n, i) => alarmSel.add(new Option(`${i + 1}. ${n}`, i)));
+    notifSel.onchange = () => { state.notifSound = Number(notifSel.value); playTone('notif', 2); save(); triggerNotif('تم تغيير صوت الإشعارات'); };
+    alarmSel.onchange = () => { state.alarmSound = Number(alarmSel.value); playTone('alarm', 1.5); save(); triggerNotif('تم تغيير صوت المنبه'); };
+
+    document.getElementById('toggleBgAnim').onclick = () => {
+      state.bgAnim = !state.bgAnim;
+      save();
+      triggerNotif(state.bgAnim ? 'تم تشغيل الخلفية المتحركة' : 'تم إلغاء الخلفية المتحركة');
+    };
+    document.getElementById('toggleNight').onclick = () => { state.night = !state.night; save(); triggerNotif(state.night ? 'تم تفعيل وضع الليل' : 'تم إيقاف وضع الليل'); };
+    document.getElementById('toggleCashier').onclick = () => { state.cashier = !state.cashier; save(); triggerNotif(state.cashier ? 'تم تفعيل وضع الكاشير' : 'تم إيقاف وضع الكاشير'); };
+    document.getElementById('printPdf').onclick = () => window.print();
+    document.getElementById('exportCsv').onclick = () => {
+      const s = computeSummary();
+      const rows = [['النوع', 'الاسم', 'القيمة'], ...state.devices.map(d => ['جهاز', d.name, d.rate]), ['إجمالي', 'المبيعات المسجلة', s.totalSales], ['إجمالي', 'نهاية اليوم', s.endDay]];
+      const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rd-4-games.csv'; a.click();
+      triggerNotif('تم تصدير ملف CSV');
+    };
+
+    document.getElementById('logoutBtn').onclick = () => {
+      stopAlarm();
+      unlockedTabs = { summary: false, budget: false };
+      clearTimeout(idleTimer);
+      state.loggedIn = false;
+      currentTab = 'devices';
+      document.getElementById('loginAccount').value = '';
+      document.getElementById('loginPass').value = '';
+      save();
+    };
+
+    const hiddenLogoPicker = document.getElementById('hiddenLogoPicker');
+    let onPickedLogo = null;
+    hiddenLogoPicker.onchange = e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !onPickedLogo) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        const cleanDataUrl = await compressDataUrl(r.result, 700);
+        onPickedLogo(cleanDataUrl);
+      };
+      r.readAsDataURL(file);
+    };
+
+    document.getElementById('openChangeLogo').onclick = () => {
+      closeMenus();
+      const draftSrc = state.logoSrc;
+      const draftStyle = { ...defaultState.logoStyle, ...(state.logoStyle || {}) };
+      openModal(`
+        <h3>تغيير الصورة</h3>
+        <button id="pickLogoBtn" type="button" class="primary" style="width:100%;">تغيير الصورة</button>
+        <div id="cropStage" class="crop-stage" title="اسحب بالماوس للتحريك، واستخدم عجلة الماوس للتكبير والتصغير">
+          <img id="cropImg" src="${esc(draftSrc)}" alt="preview" />
+          <div class="crop-ring"></div>
+        </div>
+        <div class="sliders-grid">
+          <label>السطوع <input id="stBright" type="range" min="60" max="200" value="${draftStyle.brightness}" /></label>
+          <label>التباين <input id="stContrast" type="range" min="60" max="200" value="${draftStyle.contrast}" /></label>
+          <label>التشبع <input id="stSat" type="range" min="0" max="220" value="${draftStyle.saturate}" /></label>
+          <label>التكبير <input id="stScale" type="range" min="0.5" max="3" step="0.05" value="${draftStyle.scale}" /></label>
+        </div>
+        <div class="row">
+          <button id="flipLogoBtn" type="button" class="small">قلب أفقي</button>
+          <button id="resetLogoBtn" type="button" class="small">إعادة ضبط</button>
+        </div>
+        <div class="row">
+          <button id="saveLogoBtn" class="primary" type="button">حفظ</button>
+          <button onclick="closeModal()" type="button">إلغاء</button>
+        </div>
+      `);
+
+      let currentSrc = draftSrc;
+      let st = draftStyle;
+      const stage = document.getElementById('cropStage');
+      const img = document.getElementById('cropImg');
+      const brightIn = document.getElementById('stBright');
+      const contrastIn = document.getElementById('stContrast');
+      const satIn = document.getElementById('stSat');
+      const scaleIn = document.getElementById('stScale');
+
+      const paintPreview = () => {
+        img.src = currentSrc;
+        img.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.scale}) scaleX(${st.flipX ? -1 : 1})`;
+        img.style.filter = `brightness(${st.brightness}%) contrast(${st.contrast}%) saturate(${st.saturate}%)`;
+        scaleIn.value = st.scale;
+      };
+      paintPreview();
+
+      document.getElementById('pickLogoBtn').onclick = () => {
+        onPickedLogo = newSrc => {
+          currentSrc = newSrc;
+          paintPreview();
+        };
+        hiddenLogoPicker.click();
+      };
+
+      let dragging = false, lastX = 0, lastY = 0;
+      stage.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; stage.setPointerCapture(e.pointerId); });
+      stage.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        st.x += e.clientX - lastX;
+        st.y += e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        paintPreview();
+      });
+      stage.addEventListener('pointerup', () => { dragging = false; });
+      stage.addEventListener('wheel', e => {
+        e.preventDefault();
+        st.scale = Math.min(3, Math.max(0.5, Number((st.scale + (e.deltaY < 0 ? 0.12 : -0.12)).toFixed(2))));
+        paintPreview();
+      }, { passive: false });
+
+      brightIn.oninput = () => { st.brightness = Number(brightIn.value); paintPreview(); };
+      contrastIn.oninput = () => { st.contrast = Number(contrastIn.value); paintPreview(); };
+      satIn.oninput = () => { st.saturate = Number(satIn.value); paintPreview(); };
+      scaleIn.oninput = () => { st.scale = Number(scaleIn.value); paintPreview(); };
+      document.getElementById('flipLogoBtn').onclick = () => { st.flipX = !st.flipX; paintPreview(); };
+      document.getElementById('resetLogoBtn').onclick = () => {
+        st = { ...defaultState.logoStyle };
+        brightIn.value = st.brightness; contrastIn.value = st.contrast; satIn.value = st.saturate;
+        paintPreview();
+      };
+
+      document.getElementById('saveLogoBtn').onclick = async () => {
+        state.logoSrc = currentSrc;
+        state.logoStyle = { ...st };
+        if (currentSrc && currentSrc.startsWith('data:')) {
+          await saveLogoToDb(currentSrc);
+        }
+        save();
+        closeModal();
+        triggerNotif('تم حفظ الصورة وتعديلاتها');
+      };
+    };
+
+    document.getElementById('openChangePass').onclick = () => {
+      closeMenus();
+      openModal(`<h3>تغيير الباسورد</h3><input id="oldPass" type="password" placeholder="الباسورد القديم" /><input id="newPass" type="password" placeholder="باسورد جديد (6 أحرف)" /><input id="confirmPass" type="password" placeholder="إعادة الباسورد الجديد" /><div id="passErr" class="err"></div><div class="row"><button id="savePassBtn" class="primary" type="button">تأكيد</button><button onclick="closeModal()" type="button">إلغاء</button></div>`);
+      document.getElementById('savePassBtn').onclick = () => {
+        const oldP = document.getElementById('oldPass').value;
+        const newP = document.getElementById('newPass').value;
+        const confP = document.getElementById('confirmPass').value;
+        const err = document.getElementById('passErr');
+        if (oldP !== state.password) return (err.textContent = 'الباسورد القديم غير صحيح');
+        if (newP.length !== 6) return (err.textContent = 'يجب أن يتكون الباسورد الجديد من 6 أحرف');
+        if (newP !== confP) return (err.textContent = 'تأكيد الباسورد غير متطابق');
+        state.password = newP; save(); closeModal(); triggerNotif('تم تغيير كلمة المرور');
+      };
+    };
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        const key = tab.dataset.tab;
+        if ((key === 'summary' || key === 'budget') && !unlockedTabs[key]) {
+          if (key === 'summary') unlockedTabs.budget = false;
+          if (key === 'budget') unlockedTabs.summary = false;
+
+          const label = key === 'summary' ? 'ملخص العمل والمبيعات اليومية' : 'ميزانية التجهيز';
+          openModal(`
+            <h3>كود الدخول — ${label}</h3>
+            <input id="protectedCodeInput" type="password" placeholder="أدخل الكود" autofocus />
+            <div id="protectedCodeErr" class="err"></div>
+            <div class="row">
+              <button id="unlockProtectedBtn" class="primary" type="button">دخول</button>
+              <button onclick="closeModal()" type="button">إلغاء</button>
+            </div>
+          `);
+
+          const input = document.getElementById('protectedCodeInput');
+          const btn = document.getElementById('unlockProtectedBtn');
+          const err = document.getElementById('protectedCodeErr');
+
+          const syncLockout = () => {
+            const left = Math.ceil((state.codeLockedUntil - Date.now()) / 1000);
+            if (left > 0) {
+              input.disabled = true;
+              btn.disabled = true;
+              const m = Math.floor(left / 60);
+              const s = String(left % 60).padStart(2, '0');
+              err.textContent = `الكود غير صحيح. تم قفل المحاولات لمدة ${m}:${s}`;
+              return true;
+            }
+            input.disabled = false;
+            btn.disabled = false;
+            return false;
+          };
+
+          const lockTick = setInterval(() => {
+            if (!document.getElementById('modalBg').classList.contains('open')) return clearInterval(lockTick);
+            if (!syncLockout() && err.textContent.includes('قفل المحاولات')) err.textContent = '';
+          }, 1000);
+
+          syncLockout();
+
+          const submitCode = () => {
+            if (syncLockout()) return;
+            if (input.value.trim() === PROTECTED_CODE) {
+              state.codeFailedTries = 0;
+              state.codeLockedUntil = 0;
+              unlockedTabs[key] = true;
+              save();
+              clearInterval(lockTick);
+              closeModal();
+              activateTab(key);
+              triggerNotif(`تم فتح ${label}`);
+            } else {
+              state.codeFailedTries += 1;
+              if (state.codeFailedTries >= MAX_CODE_TRIES) {
+                state.codeLockedUntil = Date.now() + LOCKOUT_MS;
+                state.codeFailedTries = 0;
+                save();
+                syncLockout();
+                triggerNotif('تم قفل الكود لمدة دقيقتين بعد 5 محاولات خاطئة');
+              } else {
+                const rem = MAX_CODE_TRIES - state.codeFailedTries;
+                save();
+                err.textContent = `الكود غير صحيح (متبقي ${rem} محاولات)`;
+              }
+            }
+          };
+
+          btn.onclick = submitCode;
+          input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); submitCode(); } });
+          setTimeout(() => input.focus(), 20);
+          return;
+        }
+        activateTab(key);
+      };
+    });
+
+    document.getElementById('lockSummaryBtn').onclick = () => { lockProtectedKey('summary', 'تم قفل ملخص العمل والمبيعات اليومية'); activateTab('devices'); };
+    document.getElementById('lockBudgetBtn').onclick = () => { lockProtectedKey('budget', 'تم قفل ميزانية التجهيز'); activateTab('devices'); };
+
+    document.getElementById('addDeviceBtn').onclick = () => {
+      const name = document.getElementById('newDeviceName').value.trim();
+      const rate = Math.max(1, Number(document.getElementById('newDeviceRate').value || 200));
+      const mins = Math.max(1, Number(document.getElementById('newDeviceMins').value || 60));
+      if (!name) return;
+      state.devices.push({ id: crypto.randomUUID(), name, rate, remaining: mins * 60, running: false, alert: false });
+      document.getElementById('newDeviceName').value = '';
+      save(); triggerNotif(`تمت إضافة جهاز ${name}`);
+    };
+    document.getElementById('stopAlarmBtn').onclick = () => { stopAlarm(); triggerNotif('تم إيقاف المنبه'); };
+
+    document.getElementById('timersGrid').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-act]'); if (!btn) return;
+      const d = state.devices.find(x => x.id === btn.dataset.id); if (!d) return;
+      const act = btn.dataset.act;
+      if (act === 'toggle') {
+        if (!d.remaining) d.remaining = 3600;
+        d.running = !d.running; d.alert = false; save();
+        triggerNotif(d.running ? `تم تشغيل ${d.name}` : `تم إيقاف ${d.name}`);
+      } else if (act === 'set') {
+        openModal(`<h3>تحديد وقت ${esc(d.name)}</h3><input id="setMins" type="number" min="1" value="${Math.max(1, Math.round((d.remaining || 3600) / 60))}" /><div class="row"><button id="saveMinsBtn" class="primary" type="button">تطبيق</button><button onclick="closeModal()" type="button">إلغاء</button></div>`);
+        document.getElementById('saveMinsBtn').onclick = () => {
+          d.remaining = Math.max(1, Number(document.getElementById('setMins').value || 60)) * 60;
+          d.running = true; d.alert = false; save(); closeModal();
+          triggerNotif(`تم تحديد وقت ${d.name}`);
+        };
+      } else if (act === 'finish') {
+        const val = Math.round(d.rate * (d.alert ? 1 : 0.5));
+        state.sessionSales.unshift({ id: crypto.randomUUID(), name: d.name, amount: val });
+        d.running = false; d.remaining = 0; d.alert = false; save();
+        triggerNotif(`تم إنهاء وحساب ${d.name} (${val} دج)`);
+      } else if (act === 'del') {
+        state.devices = state.devices.filter(x => x.id !== d.id);
+        state.trash.unshift({ id: crypto.randomUUID(), kind: 'device', name: d.name, data: d, deletedAt: Date.now() });
+        save(); triggerNotif(`تم نقل ${d.name} إلى السلة`);
+      }
+    });
+
+    document.getElementById('addDebtBtn').onclick = () => {
+      const name = document.getElementById('debtName').value.trim();
+      const amount = Number(document.getElementById('debtAmount').value || 0);
+      if (!name || amount <= 0) return;
+      const existing = state.debts.find(d => d.name.toLowerCase() === name.toLowerCase());
+      if (existing) { existing.amount += amount; existing.points += Math.floor(amount / 100); }
+      else state.debts.push({ id: crypto.randomUUID(), name, amount, points: Math.floor(amount / 100) });
+      document.getElementById('debtName').value = ''; document.getElementById('debtAmount').value = '';
+      save(); triggerNotif(`تم تسجيل دين ${name} (${amount} دج)`);
+    };
+    window.settleDebt = id => {
+      const d = state.debts.find(x => x.id === id); if (!d) return;
+      state.sessionSales.unshift({ id: crypto.randomUUID(), name: `تسديد ${d.name}`, amount: Number(d.amount || 0) });
+      state.debts = state.debts.filter(x => x.id !== id);
+      state.trash.unshift({ id: crypto.randomUUID(), kind: 'debt', name: `تسديد: ${d.name}`, data: d, deletedAt: Date.now() });
+      save(); triggerNotif(`تم تسديد دين ${d.name}`);
+    };
+    window.deleteDebt = id => {
+      const d = state.debts.find(x => x.id === id); if (!d) return;
+      state.debts = state.debts.filter(x => x.id !== id);
+      state.trash.unshift({ id: crypto.randomUUID(), kind: 'debt', name: d.name, data: d, deletedAt: Date.now() });
+      save(); triggerNotif(`تم نقل دين ${d.name} إلى السلة`);
+    };
+
+    document.getElementById('calcSplitBtn').onclick = () => {
+      const total = Math.max(0, Number(document.getElementById('billTotal').value || 0));
+      const people = Math.max(1, Number(document.getElementById('billPeople').value || 1));
+      const share = (total / people).toFixed(2).replace(/\.00$/, '');
+      document.getElementById('splitShare').textContent = `${share} دج`;
+      triggerNotif(`تم حساب تقسيم الفاتورة: ${share} دج للفرد`);
+    };
+    document.getElementById('addGameReqBtn').onclick = () => {
+      const name = document.getElementById('gameReqInput').value.trim(); if (!name) return;
+      state.gameRequests.unshift({ id: crypto.randomUUID(), name });
+      document.getElementById('gameReqInput').value = ''; save();
+      triggerNotif(`تمت إضافة اللعبة المطلوبة: ${name}`);
+    };
+    window.removeGameReq = id => {
+      const g = state.gameRequests.find(x => x.id === id);
+      state.gameRequests = state.gameRequests.filter(x => x.id !== id); save();
+      if (g) triggerNotif(`تم حذف اللعبة المطلوبة: ${g.name}`);
+    };
+
+    document.getElementById('calcPartnersBtn').onclick = () => {
+      state.partnersCount = Math.max(1, Number(document.getElementById('partnersCountInput').value || 1));
+      save(); triggerNotif(`تم حساب حصة ${state.partnersCount} شريك/شركاء`);
+    };
+
+    document.getElementById('addExpenseBtn').onclick = () => {
+      const title = document.getElementById('expenseTitle').value.trim();
+      const amount = Number(document.getElementById('expenseAmount').value || 0);
+      if (!title || amount < 0) return;
+      state.expenses.unshift({ id: crypto.randomUUID(), title, amount });
+      document.getElementById('expenseTitle').value = ''; document.getElementById('expenseAmount').value = '';
+      save(); triggerNotif(`تمت إضافة مصروف: ${title}`);
+    };
+    window.removeExpense = id => {
+      const x = state.expenses.find(e => e.id === id);
+      state.expenses = state.expenses.filter(e => e.id !== id); save();
+      if (x) triggerNotif(`تم حذف مصروف: ${x.title}`);
+    };
+
+    document.getElementById('addPaidGameBtn').onclick = () => {
+      const name = document.getElementById('paidGameName').value.trim();
+      const price = Number(document.getElementById('paidGamePrice').value || 0);
+      const players = Math.max(1, Number(document.getElementById('paidGamePlayers').value || 1));
+      if (!name || price < 0) return;
+      state.paidGames.unshift({ id: crypto.randomUUID(), name, price, players, total: price * players });
+      document.getElementById('paidGameName').value = ''; document.getElementById('paidGamePrice').value = '';
+      save(); triggerNotif(`تمت إضافة لعبة: ${name}`);
+    };
+    window.removePaidGame = id => {
+      const g = state.paidGames.find(x => x.id === id);
+      state.paidGames = state.paidGames.filter(x => x.id !== id); save();
+      if (g) triggerNotif(`تم حذف لعبة: ${g.name}`);
+    };
+
+    document.getElementById('addFoodBtn').onclick = () => {
+      const name = document.getElementById('foodName').value.trim();
+      const buy = Number(document.getElementById('foodBuy').value || 0);
+      const sell = Number(document.getElementById('foodSell').value || 0);
+      if (!name) return;
+      state.foods.unshift({ id: crypto.randomUUID(), name, buy, sell, profit: sell - buy });
+      document.getElementById('foodName').value = ''; document.getElementById('foodBuy').value = ''; document.getElementById('foodSell').value = '';
+      save(); triggerNotif(`تمت إضافة صنف: ${name}`);
+    };
+    window.removeFood = id => {
+      const f = state.foods.find(x => x.id === id);
+      state.foods = state.foods.filter(x => x.id !== id); save();
+      if (f) triggerNotif(`تم حذف صنف: ${f.name}`);
+    };
+
+    document.getElementById('addRepairBtn').onclick = () => {
+      const name = document.getElementById('repairName').value.trim();
+      const cost = Number(document.getElementById('repairCost').value || 0);
+      if (!name) return;
+      state.repairs.unshift({ id: crypto.randomUUID(), name, cost });
+      document.getElementById('repairName').value = ''; document.getElementById('repairCost').value = '';
+      save(); triggerNotif(`تم تسجيل عطل: ${name}`);
+    };
+    window.removeRepair = id => {
+      const r = state.repairs.find(x => x.id === id);
+      state.repairs = state.repairs.filter(x => x.id !== id); save();
+      if (r) triggerNotif(`تم حذف عطل: ${r.name}`);
+    };
+
+    document.getElementById('saveDayBtn').onclick = () => {
+      const totals = computeSummary();
+      state.savedDays.unshift({
+        id: crypto.randomUUID(),
+        ts: Date.now(),
+        date: new Date().toLocaleDateString('ar-DZ'),
+        games: totals.gamesDaily,
+        food: totals.foodDaily,
+        repairs: totals.repairsDaily,
+        expenses: totals.expensesDaily,
+        endDay: totals.endDay
+      });
+      save(); triggerNotif('تم حفظ ملخص اليوم');
+    };
+
+    document.getElementById('resetDayBtn').onclick = () => {
+      openModal(`
+        <h3>تصفير بيانات اليوم</h3>
+        <p class="muted" style="margin:0;">سيتم تصفير المبيعات والألعاب والمأكولات والأعطال والمصاريف الحالية فقط، دون حذف سجل الأيام المحفوظة.</p>
+        <div class="row">
+          <button id="confirmResetDayBtn" type="button" class="danger">تأكيد التصفير</button>
+          <button type="button" onclick="closeModal()">إلغاء</button>
+        </div>
+      `);
+      document.getElementById('confirmResetDayBtn').onclick = () => {
+        state.sessionSales = [];
+        state.expenses = [];
+        state.paidGames = [];
+        state.foods = [];
+        state.repairs = [];
+        save();
+        closeModal();
+        triggerNotif('تم تصفير بيانات اليوم بنجاح');
+      };
+    };
+
+    window.removeSavedDay = id => {
+      state.savedDays = state.savedDays.filter(d => d.id !== id); save();
+      triggerNotif('تم حذف يوم من السجل');
+    };
+
+    document.getElementById('budgetBuyersInput').oninput = () => {
+      state.budgetBuyers = Math.max(1, Number(document.getElementById('budgetBuyersInput').value || 1));
+      save();
+    };
+    document.getElementById('addBudgetItemBtn').onclick = () => {
+      const name = document.getElementById('budgetItemName').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('budgetItemQty').value || 1));
+      const price = Math.max(0, Number(document.getElementById('budgetItemPrice').value || 0));
+      if (!name) return;
+      state.budgetItems.unshift({ id: crypto.randomUUID(), name, qty, price, total: qty * price });
+      document.getElementById('budgetItemName').value = ''; document.getElementById('budgetItemQty').value = '1'; document.getElementById('budgetItemPrice').value = '';
+      save(); triggerNotif(`تمت إضافة ${name} إلى ميزانية التجهيز`);
+    };
+    window.removeBudgetItem = id => {
+      const item = state.budgetItems.find(x => x.id === id);
+      state.budgetItems = state.budgetItems.filter(x => x.id !== id); save();
+      if (item) triggerNotif(`تم حذف ${item.name} من ميزانية التجهيز`);
+    };
+
+    document.getElementById('readAllNotifs').onclick = () => {
+      state.notifications.forEach(n => n.read = true);
+      save();
+    };
+    document.getElementById('clearNotifs').onclick = () => { state.notifications = []; save(); };
+    window.markNotifRead = id => { const n = state.notifications.find(x => x.id === id); if (n) { n.read = true; save(); } };
+    window.removeNotif = id => { state.notifications = state.notifications.filter(n => n.id !== id); save(); };
+    window.restoreTrash = id => {
+      const idx = state.trash.findIndex(t => t.id === id); if (idx === -1) return;
+      const [item] = state.trash.splice(idx, 1);
+      if (item.kind === 'debt') state.debts.push(item.data);
+      else state.devices.push({ ...item.data, running: false, alert: false });
+      save(); triggerNotif(`تم استرجاع ${item.name}`);
+    };
+    window.deleteTrashPermanent = id => { state.trash = state.trash.filter(t => t.id !== id); save(); triggerNotif('تم الحذف النهائي من السلة'); };
+
+    setInterval(() => {
+      if (!state.loggedIn) return;
+      let changed = false, finishedName = null;
+      state.devices.forEach(d => {
+        if (d.running && d.remaining > 0) {
+          d.remaining -= 1; changed = true;
+          if (d.remaining === 0) { d.running = false; d.alert = true; finishedName = d.name; }
+        }
+      });
+      if (changed) { save(); if (finishedName) { startSevenSecAlarm(); triggerNotif(`انتهى وقت ${finishedName}`); } }
+    }, 1000);
+
+    function computeSummary() {
+      const sessionTotal = state.sessionSales.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const gamesDaily = state.paidGames.reduce((a, b) => a + Number(b.total || 0), 0);
+      const foodDaily = state.foods.reduce((a, b) => a + Number(b.sell || 0), 0);
+      const repairsDaily = state.repairs.reduce((a, b) => a + Number(b.cost || 0), 0);
+      const extraExpenses = state.expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const totalSales = sessionTotal + gamesDaily + foodDaily;
+      const expensesDaily = extraExpenses + repairsDaily;
+      const endDay = totalSales - expensesDaily;
+      const archivedNet = state.savedDays.reduce((a, b) => a + Number(b.endDay || 0), 0);
+      const monthlyDeficit = Math.max(0, -(endDay + archivedNet));
+
+      const now = Date.now();
+      const weekMs = 7 * 24 * 60 * 60 * 1000;
+      const weekCurrent = state.savedDays.filter(d => now - (d.ts || now) < weekMs).reduce((a, b) => a + Number(b.endDay || 0), 0);
+      const weekPrev = state.savedDays.filter(d => now - (d.ts || now) >= weekMs && now - (d.ts || now) < weekMs * 2).reduce((a, b) => a + Number(b.endDay || 0), 0);
+      return { totalSales, gamesDaily, foodDaily, repairsDaily, expensesDaily, endDay, monthlyDeficit, weekCurrent, weekPrev, weekDiff: weekCurrent - weekPrev };
+    }
+
+    function render() {
+      document.getElementById('loginScreen').classList.toggle('hidden', !!state.loggedIn);
+      document.getElementById('appScreen').classList.toggle('hidden', !state.loggedIn);
+      document.body.classList.toggle('bg-off', !state.bgAnim);
+      document.body.classList.toggle('night-mode', !!state.night);
+      document.body.classList.toggle('cashier-mode', !!state.cashier);
+
+      document.getElementById('toggleBgAnim').textContent = `الخلفية المتحركة: ${state.bgAnim ? 'تشغيل' : 'إلغاء'}`;
+      const effectiveSrc = state.logoSrc && state.logoSrc !== '__IDB__' ? state.logoSrc : defaultState.logoSrc;
+      document.querySelectorAll('.brand-logo-img').forEach(img => {
+        img.style.opacity = '1';
+        if (img.getAttribute('src') !== effectiveSrc) img.setAttribute('src', effectiveSrc);
+        if (img.closest('.header-logo-frame')) applyHeaderLogoStyle(img);
+        else applyLoginLogoStyle(img);
+      });
+      document.title = `${state.hallName} — إدارة الصالة`;
+      document.getElementById('loginHallTitle').textContent = state.hallName;
+      document.getElementById('hallNameText').textContent = state.hallName;
+      notifSel.value = String(state.notifSound);
+      alarmSel.value = String(state.alarmSound);
+
+      const activeCount = state.devices.filter(d => d.running).length;
+      const totalDebts = state.debts.reduce((a, b) => a + Number(b.amount || 0), 0);
+      document.getElementById('statActive').textContent = activeCount;
+      document.getElementById('statDebts').textContent = `${totalDebts} دج`;
+      document.getElementById('notifCount').textContent = state.notifications.filter(n => !n.read).length;
+      document.getElementById('trashCount').textContent = state.trash.length;
+
+      document.getElementById('timersGrid').innerHTML = state.devices.map(d => `
+        <div class="card timer-card ${d.alert ? 'alert' : ''}">
+          <div class="row"><strong>${esc(d.name)}</strong><span class="muted">${d.rate} دج/س</span></div>
+          <div class="clock">${fmt(d.remaining)}</div>
+          <div class="row no-print">
+            <button type="button" class="primary" data-act="toggle" data-id="${d.id}">${d.running ? 'إيقاف' : 'تشغيل'}</button>
+            <button type="button" data-act="set" data-id="${d.id}">تحديد الوقت</button>
+            <button type="button" data-act="finish" data-id="${d.id}">إنهاء وحساب</button>
+            <button type="button" class="danger manager-only" data-act="del" data-id="${d.id}">حذف</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('debtsBody').innerHTML = state.debts.length
+        ? state.debts.map(d => `<tr><td>${esc(d.name)}</td><td>${d.amount} دج</td><td>${d.points} نقطة</td><td class="no-print"><button type="button" onclick="settleDebt('${d.id}')">تسديد</button> <button type="button" class="danger" onclick="deleteDebt('${d.id}')">حذف</button></td></tr>`).join('')
+        : '<tr><td colspan="4" class="muted">لا توجد ديون مسجلة</td></tr>';
+
+      document.getElementById('gameReqList').innerHTML = state.gameRequests.length
+        ? state.gameRequests.map(g => `<div class="list-item"><span>${esc(g.name)}</span><button type="button" class="danger small" onclick="removeGameReq('${g.id}')">حذف</button></div>`).join('')
+        : '<span class="muted">لا توجد ألعاب مطلوبة</span>';
+
+      const sum = computeSummary();
+      document.getElementById('sumActiveDevices').textContent = activeCount;
+      document.getElementById('sumSales').textContent = `${sum.totalSales} دج`;
+      document.getElementById('sumGamesDaily').textContent = `${sum.gamesDaily} دج`;
+      document.getElementById('sumFoodDaily').textContent = `${sum.foodDaily} دج`;
+      document.getElementById('sumRepairsDaily').textContent = `${sum.repairsDaily} دج`;
+      document.getElementById('sumEndDay').textContent = `${sum.endDay} دج`;
+      document.getElementById('sumExpensesDaily').textContent = `${sum.expensesDaily} دج`;
+      document.getElementById('sumMonthlyDeficit').textContent = `${sum.monthlyDeficit} دج`;
+
+      const pCount = Math.max(1, Number(state.partnersCount || 1));
+      document.getElementById('partnersCountInput').value = pCount;
+      const pShare = (sum.endDay / pCount).toFixed(2).replace(/\.00$/, '');
+      document.getElementById('partnerShareResult').innerHTML = `حصة كل شريك من نهاية اليوم (${pCount} شريك): <strong class="ok-text" style="font-size:1.15rem;">${pShare} دج</strong>`;
+
+      document.getElementById('expensesList').innerHTML = state.expenses.map(x => `<div class="list-item"><span>${esc(x.title)} — ${x.amount} دج</span><button class="danger small" onclick="removeExpense('${x.id}')">حذف</button></div>`).join('') || '<span class="muted">لا توجد مصاريف</span>';
+      document.getElementById('paidGamesList').innerHTML = state.paidGames.map(g => `<div class="list-item"><span>${esc(g.name)} (${g.players} لاعب) — ${g.total} دج</span><button class="danger small" onclick="removePaidGame('${g.id}')">حذف</button></div>`).join('') || '<span class="muted">لا توجد ألعاب</span>';
+      document.getElementById('foodList').innerHTML = state.foods.map(f => `<div class="list-item"><span>${esc(f.name)} (شراء ${f.buy} / بيع ${f.sell})</span><button class="danger small" onclick="removeFood('${f.id}')">حذف</button></div>`).join('') || '<span class="muted">لا توجد أصناف</span>';
+      document.getElementById('repairsList').innerHTML = state.repairs.map(r => `<div class="list-item"><span>${esc(r.name)} — ${r.cost} دج</span><button class="danger small" onclick="removeRepair('${r.id}')">حذف</button></div>`).join('') || '<span class="muted">لا توجد أعطال</span>';
+
+      document.getElementById('weekCurrentNet').textContent = `${sum.weekCurrent} دج`;
+      document.getElementById('weekPrevNet').textContent = `${sum.weekPrev} دج`;
+      document.getElementById('weekDiffNet').textContent = `${sum.weekDiff >= 0 ? '+' : ''}${sum.weekDiff} دج`;
+
+      document.getElementById('savedDaysBody').innerHTML = state.savedDays.length
+        ? state.savedDays.map(s => `<tr><td>${esc(s.date)}</td><td>${s.games} دج</td><td>${s.food} دج</td><td>${s.repairs} دج</td><td>${s.expenses} دج</td><td>${s.endDay} دج</td><td class="no-print"><button class="danger small" onclick="removeSavedDay('${s.id}')">حذف</button></td></tr>`).join('')
+        : '<tr><td colspan="7" class="muted">لم يتم حفظ أي يوم بعد</td></tr>';
+
+      const bTotal = state.budgetItems.reduce((a, b) => a + Number(b.total || 0), 0);
+      const buyers = Math.max(1, Number(state.budgetBuyers || 1));
+      document.getElementById('budgetBuyersInput').value = buyers;
+      document.getElementById('budgetTotalCost').textContent = `${bTotal} دج`;
+      document.getElementById('budgetBuyersCount').textContent = buyers;
+      document.getElementById('budgetShareEach').textContent = `${(bTotal / buyers).toFixed(2).replace(/\.00$/, '')} دج`;
+      document.getElementById('budgetItemsBody').innerHTML = state.budgetItems.length
+        ? state.budgetItems.map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${i.price} دج</td><td>${i.total} دج</td><td class="no-print"><button class="danger small" onclick="removeBudgetItem('${i.id}')">حذف</button></td></tr>`).join('')
+        : '<tr><td colspan="5" class="muted">لا توجد تجهيزات مضافة</td></tr>';
+
+      document.getElementById('notifList').innerHTML = state.notifications.length
+        ? state.notifications.map(n => `<div class="list-item ${n.read ? 'read' : ''}"><span>${esc(n.text)} <small class="muted">(${n.time})</small></span><div class="row"><button class="small" onclick="markNotifRead('${n.id}')">قراءة</button><button class="danger small" onclick="removeNotif('${n.id}')">مسح</button></div></div>`).join('')
+        : '<span class="muted">لا توجد إشعارات</span>';
+
+      document.getElementById('trashList').innerHTML = state.trash.length
+        ? state.trash.map(t => `<div class="list-item"><span>${esc(t.name)}</span><div class="row"><button class="small" onclick="restoreTrash('${t.id}')">استرجاع</button><button class="danger small" onclick="deleteTrashPermanent('${t.id}')">حذف نهائي</button></div></div>`).join('')
+        : '<span class="muted">السلة فارغة</span>';
+    }
+
+    (async () => {
+      const savedLogo = await loadLogoFromDb();
+      if (savedLogo) {
+        state.logoSrc = savedLogo;
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

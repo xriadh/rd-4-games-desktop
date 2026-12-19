@@ -1,0 +1,43 @@
+تفضل، هذا ملف `package.json` جاهز وكامل للنسخ المباشر بدون أي نقص:
+
+```json
+{
+  "name": "rd-4-games-desktop",
+  "version": "1.0.0",
+  "description": "R'D 4 Games — إدارة الصالة",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.rd4games.manager",
+    "productName": "R'D 4 Games",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.js",
+      "Gemini_Generated_Image_bfa94d83fc598e2e.png"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
+```
